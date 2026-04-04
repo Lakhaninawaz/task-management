@@ -3,6 +3,7 @@ const Task = require('../model/task');
 const addTask = (req, res) => {
     try {
         const { title, description, status} = req.body;
+        console.log('Received task data:', req.body);
 
         if(!title){
             return res.status(400).json({ message: 'Title is required' });

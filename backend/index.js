@@ -35,11 +35,11 @@ app.use('/task', taskRouter);
 
 const PORT = process.env.PORT || 3000;
 
-// Database connection is handled by bin/www
-dbConn().then(()=>{
+dbConn().then(() => {
     console.log("Database connected, server starting...");
-})
-
-// Server listening handled by bin/www
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+});
 
 module.exports = app;

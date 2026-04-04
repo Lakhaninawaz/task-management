@@ -55,6 +55,7 @@ function App() {
     setSubmitting(true)
 
     try {
+      console.log('Submitting task:', createForm)
       const response = await fetch('/task/addTask', {
         method: 'POST',
         headers: {
