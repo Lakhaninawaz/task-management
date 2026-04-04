@@ -12,6 +12,7 @@ var app = express();
 
 app.use(logger('dev'));
 app.use(cookieParser());
+app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
 let origin = 'http://localhost:5173';

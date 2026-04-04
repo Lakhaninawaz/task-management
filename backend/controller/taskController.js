@@ -2,13 +2,17 @@ const Task = require('../model/task');
 
 const addTask = (req, res) => {
     try {
-        const { title, description, status} = req.body;
+        const { userId, title, description, status } = req.body;
         console.log('Received task data:', req.body);
+
+        if (!userId) {
+            return res.status(400).json({ message: 'User id is required' });
+        }
 
         if(!title){
             return res.status(400).json({ message: 'Title is required' });
         }
-        const task = new Task({ title, description, status });
+        const task = new Task({ userId, title, description, status });
         task.save()
         .then((savedTask) => {
             res.status(201).json(savedTask);
@@ -24,7 +28,13 @@ const addTask = (req, res) => {
 
 const getTasks = (req, res) => {
     try {
-        Task.find()
+        const { userId } = req.query;
+
+        if (!userId) {
+            return res.status(400).json({ message: 'User id is required' });
+        }
+
+        Task.find({ userId }).sort({ createdAt: -1 })
         .then((tasks) => {
             res.status(200).json(tasks);
         })
@@ -39,8 +49,13 @@ const getTasks = (req, res) => {
 
 const deleteTask = (req, res) => {
     try {
-        const { id } = req.body;
-        Task.findByIdAndDelete(id)
+        const { id, userId } = req.body;
+
+        if (!userId) {
+            return res.status(400).json({ message: 'User id is required' });
+        }
+
+        Task.findOneAndDelete({ _id: id, userId })
         .then((deletedTask) => {
             if (!deletedTask) {
                 return res.status(404).json({ message: 'Task not found' });
@@ -58,8 +73,13 @@ const deleteTask = (req, res) => {
 
 const updateTask = (req, res) => {
     try {
-        const { id, ...updateData } = req.body;
-        Task.findByIdAndUpdate(id, updateData, { new: true })
+        const { id, userId, ...updateData } = req.body;
+
+        if (!userId) {
+            return res.status(400).json({ message: 'User id is required' });
+        }
+
+        Task.findOneAndUpdate({ _id: id, userId }, updateData, { new: true })
         .then((updatedTask) => {
             if (!updatedTask) {
                 return res.status(404).json({ message: 'Task not found' });

@@ -1,7 +1,47 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 
+const USER_ID_STORAGE_KEY = 'task-management-user-id'
+
+const getOrCreateUserId = () => {
+  if (typeof window === 'undefined') {
+    return ''
+  }
+
+  const existingUserId = window.localStorage.getItem(USER_ID_STORAGE_KEY)
+
+  if (existingUserId) {
+    return existingUserId
+  }
+
+  const generatedUserId =
+    window.crypto?.randomUUID?.() ??
+    `${Date.now()}-${Math.random().toString(16).slice(2)}`
+
+  window.localStorage.setItem(USER_ID_STORAGE_KEY, generatedUserId)
+
+  return generatedUserId
+}
+
+const formatDateTime = (value) => {
+  if (!value) {
+    return 'Unknown'
+  }
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Unknown'
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date)
+}
+
 function App() {
+  const [userId] = useState(getOrCreateUserId)
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -24,13 +64,18 @@ function App() {
     setError('')
   }
 
-  const getTasks = async () => {
+  const getTasks = useCallback(async () => {
     clearFeedback()
     setLoading(true)
 
+    if (!userId) {
+      setError('Unable to create a user id for this browser.')
+      setLoading(false)
+      return
+    }
+
     try {
-      const response = await fetch('/task/getTask')
-      console.log(response)
+      const response = await fetch(`/task/getTask?userId=${encodeURIComponent(userId)}`)
       const data = await response.json()
 
       if (!response.ok) {
@@ -43,11 +88,11 @@ function App() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [userId])
 
   useEffect(() => {
     getTasks()
-  }, [])
+  }, [getTasks])
 
   const handleCreate = async (event) => {
     event.preventDefault()
@@ -55,13 +100,12 @@ function App() {
     setSubmitting(true)
 
     try {
-      console.log('Submitting task:', createForm)
       const response = await fetch('/task/addTask', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(createForm),
+        body: JSON.stringify({ ...createForm, userId }),
       })
 
       const data = await response.json()
@@ -91,7 +135,7 @@ function App() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(editForm),
+        body: JSON.stringify({ ...editForm, userId }),
       })
 
       const data = await response.json()
@@ -120,7 +164,7 @@ function App() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id, userId }),
       })
 
       const data = await response.json()
@@ -153,6 +197,7 @@ function App() {
       <header>
         <h1>Task Management</h1>
         <p>Manage tasks using your backend API.</p>
+        <p className="user-id">Current user: {userId || 'Unavailable'}</p>
       </header>
 
       {(message || error) && (
@@ -276,6 +321,8 @@ function App() {
                   <p>{task.description || 'No description'}</p>
                   <small>Status: {task.status}</small>
                   <small>ID: {task._id}</small>
+                  <small>Created: {formatDateTime(task.createdAt)}</small>
+                  <small>Updated: {formatDateTime(task.updatedAt)}</small>
                 </div>
                 <div className="row-actions">
                   <button type="button" onClick={() => selectTaskForEdit(task)}>
